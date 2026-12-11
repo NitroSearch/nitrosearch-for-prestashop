@@ -51,7 +51,7 @@ class NitroSearch extends Module
     {
         $this->name = 'nitrosearch';
         $this->tab = 'search_filter';
-        $this->version = '1.3.1';
+        $this->version = '1.3.2';
         $this->author = 'WebDeviAnt Studios';
         $this->need_instance = 0;
         $this->ps_versions_compliancy = array('min' => '1.7.6.0', 'max' => _PS_VERSION_);
@@ -460,21 +460,29 @@ class NitroSearch extends Module
     /**
      * Stand down the theme's own search suggestions once ours are actually up.
      *
-     * PrestaShop's `ps_searchbar` binds a jQuery UI autocomplete to the very input
-     * we enhance, so without this a shopper sees TWO dropdowns stacked on one
-     * search box, showing two different sets of results. Verified in the sandbox:
-     * both render, ours below the theme's.
+     * Without this a shopper sees TWO suggestion lists on one search box, showing
+     * two different sets of results. On the classic theme `ps_searchbar` binds a
+     * jQuery UI autocomplete to the input we enhance. On Hummingbird, PrestaShop
+     * 9's default theme, the theme's own script does the same job and also POSTs
+     * every query to the shop. On a phone its list sits above ours. Both were
+     * measured in real shops; the mechanisms are in views/js/stand-down.js.
      *
      * THE TIMING IS THE WHOLE DESIGN, and it is deliberately not "destroy it on
      * page load". If our bundle ever fails to arrive — a blocked request, an
      * offline shopper, a CDN incident — pre-emptively destroying the native
-     * autocomplete would leave the shop with NO suggestions at all, and we would
-     * have made a working storefront worse while our own feature was down. So the
-     * native one is left alone until ours has demonstrably mounted, and the check
-     * is bounded so it cannot poll forever on a page where it never does.
+     * suggestions would leave the shop with NONE at all, and we would have made a
+     * working storefront worse while our own feature was down. So the native ones
+     * are left alone until ours has demonstrably mounted, and the check is
+     * bounded so it cannot poll forever on a page where it never does.
      *
      * Losing the race in this direction is harmless: the worst case is a shopper
-     * briefly seeing the theme's dropdown before ours replaces it.
+     * briefly seeing the theme's list before ours replaces it. The style rule
+     * covers the one Hummingbird race the script cannot: a suggestion request
+     * already in flight when our panel mounts, whose answer arrives after.
+     *
+     * The script is inlined rather than linked: it must run on every page, and a
+     * separate request would cost more than the code. It is read from a file so
+     * that tests/js can execute it.
      *
      * @return string
      */
@@ -484,36 +492,18 @@ class NitroSearch extends Module
             return '';
         }
 
-        // Kept as one small inline block rather than a file: it is under a
-        // kilobyte, it must run on every page, and a separate request for this
-        // would cost more than the code.
-        $js = <<<'JS'
-(function(){
-  var tries = 0;
-  function ours(){ return document.querySelector('.nitrosearch-host'); }
-  function stand_down(){
-    var $ = window.jQuery;
-    if (!$) { return true; }
-    var box = $('#search_widget input[type=text]');
-    if (!box.length) { return true; }
-    try { box.psBlockSearchAutocomplete('destroy'); return true; } catch (e) {}
-    try { box.autocomplete('destroy'); return true; } catch (e) {}
-    return true;
-  }
-  function poll(){
-    if (ours()) { stand_down(); return; }
-    if (++tries > 50) { return; }   // ~5s, then give up and leave the theme alone
-    setTimeout(poll, 100);
-  }
-  function arm(){ tries = 0; poll(); }
-  document.addEventListener('focusin', function(e){
-    if (e.target && e.target.closest && e.target.closest('#search_widget')) { arm(); }
-  }, true);
-  document.addEventListener('DOMContentLoaded', function(){ if (ours()) { stand_down(); } });
-})();
-JS;
+        static $js = null;
+        if ($js === null) {
+            $js = (string) @file_get_contents(dirname(__FILE__) . '/views/js/stand-down.js');
+        }
+        // A missing file must not become a broken page; the theme then keeps its
+        // own list, which is the safe direction.
+        if ($js === '' || stripos($js, '</script') !== false) {
+            return '';
+        }
 
-        return '<script>' . $js . '</script>' . "\n";
+        return '<style>html:has(.nitrosearch-host) .js-search-widget .js-search-dropdown{display:none!important}</style>' . "\n"
+            . '<script>' . $js . '</script>' . "\n";
     }
 
     /**
