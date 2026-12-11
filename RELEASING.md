@@ -31,11 +31,16 @@ Versions follow [SemVer](https://semver.org/).
    confirm no `ps_module` row and no `NITROSEARCH_*` configuration rows survive, then install from
    the archive.
 
-5. **Tag and publish**, attaching the ZIP as the release asset:
+5. **Merge the release pull request, THEN tag what `main` has**, attaching the ZIP as the release
+   asset. `main` only takes changes through a pull request with the checks green, so the version bump
+   goes in on its branch with the rest of the release. Tagging the branch before the merge would
+   leave the tag on a commit that is not on `main`. Build the ZIP from `main` after the merge:
 
    ```bash
+   git switch main && git pull --ff-only
+   grep -q "version = '1.0.0'" nitrosearch.php && ./bin/build-module.sh
    git tag -a v1.0.0 -m "v1.0.0"
-   git push origin main --follow-tags
+   git push origin v1.0.0
    gh release create v1.0.0 --title "v1.0.0" --notes-from-tag dist/nitrosearch-1.0.0.zip
    ```
 

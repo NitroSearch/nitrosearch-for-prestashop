@@ -58,6 +58,13 @@ jobs:
       - name: Tests
         run: php tests/run.php
 
+      # The storefront stand-down script is JavaScript, inlined into every
+      # page. Node ships on the runner image; no packages are installed.
+      - name: Storefront script tests
+        run: |
+          node --version
+          node tests/js/stand-down.test.js
+
       # The build runs its own self-testing guards, so this also proves those
       # still discriminate — and that the ZIP can actually be produced.
       - name: Build the module
