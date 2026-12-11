@@ -14,12 +14,14 @@ All notable changes to this module are documented here. The format follows
   PrestaShop 9's default theme.** Until now it only knew the classic theme's
   suggestion list. On Hummingbird the theme kept sending every search to your
   shop's own server, and on a phone shoppers saw two lists, the theme's above
-  ours. With the setting on, the theme's list now stands down once our search
-  panel has appeared, and its searches no longer reach your server. If our panel
-  ever fails to load, the theme's own suggestions keep working as before.
+  ours. On a computer, the arrow keys could move into the theme's hidden list,
+  so Enter opened a product the shopper never saw highlighted. With the setting
+  on, the theme's list now stands down once our search panel has appeared, and
+  its searches no longer reach your server. If our panel ever fails to load, the
+  theme's own suggestions keep working as before.
 
-  Tested on PrestaShop 9.2.0 (Hummingbird 2.1.0), 9.2.1 (Hummingbird 2.1.2) and
-  8.2.9 (classic) by upgrading from 1.3.1.
+  Tested on PrestaShop 9.2.1 (Hummingbird 2.1.2) and 8.2.9 (classic) by
+  upgrading from 1.3.1, and on 9.2.0 (Hummingbird 2.1.0) as a fresh install.
 
 ## [1.3.1] — 2026-10-27
 
